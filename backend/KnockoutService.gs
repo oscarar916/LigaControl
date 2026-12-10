@@ -1,4 +1,7 @@
 // Las llaves se guardan aparte del fixture de grupos.
+function validationError(message) {
+  return appError('VALIDATION_ERROR', message, 400);
+}
 var KnockoutService = {
   get: function (context) {
     var p = context.params || {};

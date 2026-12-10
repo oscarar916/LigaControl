@@ -7,10 +7,26 @@ function setup(legacy=false) {
   const plan={size:8,status:'CONFIRMED',pairs:Array.from({length:4},(_,i)=>({homeId:`t${i}`,awayId:`t${7-i}`,date:'2026-11-21',venue:'Cancha',time:i===0?'14:00':''})),sources:{4:[0,3],5:[1,2],6:[4,5]},tieRule:'PENALTIES',results:legacy?{0:{homeScore:2,awayScore:1,winnerId:'t0',notes:''}}:{}};
   const tables={matches:[{id:'group',campeonato_id:'c',disciplina_id:'d',fase:'GROUP',jornada:11,marcador_local:2,marcador_visitante:1,cerrado:true,estado:'FINISHED',observaciones:'{"roundLocked":true}'}],configuration:[{id:'plan',campeonato_id:'c',disciplina_id:'d',clave:'KNOCKOUT_PLAN',valor:JSON.stringify(plan),estado:'ACTIVE'}],events:[],minutes:[],players:Array.from({length:8},(_,i)=>({id:`p${i}`,equipo_id:`t${i}`,estado:'ACTIVE'})),sanctions:[],payments:[]};
   const ctx={SHEETS:{MATCHES:'matches',CONFIGURATION:'configuration',EVENTS:'events',MINUTES:'minutes',PLAYERS:'players',SANCTIONS:'sanctions',PAYMENTS:'payments'},listSheetRecords:(name)=>clone(tables[name]||[]),appendSheetRecord:(name,r)=>tables[name].push(clone(r)),updateSheetRecord:(name,id,changes)=>{const target=tables[name].find(r=>r.id===id);assert(target);Object.assign(target,clone(changes));return clone(target);},sanitizeText:(s)=>String(s??''),validateUuid:(s)=>Boolean(s),validationError:(s)=>new Error(s),appError:(code,s)=>new Error(s),nowIso:()=>new Date().toISOString(),generateUuid:()=>`id-${++counter}`,LockService:{getScriptLock:()=>({tryLock:()=>true,releaseLock:()=>{}})},createSanctionForEvent:()=>{},deactivateSanctionForEvent:()=>{}};
+  delete ctx.validationError;
   vm.createContext(ctx); for(const file of ['MatchService.gs','KnockoutService.gs','MinuteService.gs','EventService.gs'])vm.runInContext(fs.readFileSync('backend/'+file,'utf8'),ctx);
   const sync=()=>ctx.KnockoutService.post({body:{championshipId:'c',disciplineId:'d',action:'syncMatches'}});
   return {ctx,tables,sync,put:(body)=>ctx.MatchService.put({body})};
 }
+test('production validation helper returns a readable error without a mocked helper',()=>{
+  const {ctx}=setup();
+  assert.equal(ctx.validationError('Cierra la ronda anterior').message,'Cierra la ronda anterior');
+});
+test('reopened quarterfinals block semifinal goals with the actual validation message',()=>{
+  const {ctx,tables,sync,put}=setup();
+  const first=sync().items;
+  first.forEach(m=>put({id:m.id,homeScore:1,awayScore:0,closed:true}));
+  put({id:first[0].id,lockRound:true});
+  const semi=tables.matches.find(m=>Number(ctx.matchMetadata(m).knockoutIndex)===4);
+  const player=tables.players.find(p=>p.equipo_id===semi.local_id);
+  put({id:first[0].id,unlockRound:true});
+  assert.throws(()=>ctx.EventService.post({body:{matchId:semi.id,teamId:semi.local_id,playerId:player.id,type:'GOAL'}}),/Cierra la ronda anterior/);
+  assert.equal(tables.events.length,0);
+});
 test('idempotent migration creates real acta matches without inventing player events',()=>{
   const {sync,tables}=setup();const before=JSON.stringify(tables.matches[0]);
   const first=sync();assert.equal(first.createdIds.length,4);assert.equal(sync().createdIds.length,0);
