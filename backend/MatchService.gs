@@ -270,7 +270,7 @@ function unlockMatchRound(current) {
     try { metadata = JSON.parse(item.observaciones || '{}'); } catch (error) { metadata = {}; }
     metadata.roundLocked = false;
     metadata.roundUnlockedAt = timestamp;
-    return updateSheetRecord(SHEETS.MATCHES, item.id, { cerrado: false, estado: 'SCHEDULED', ganador_id: '', observaciones: JSON.stringify(metadata), updated_at: timestamp });
+    return updateSheetRecord(SHEETS.MATCHES, item.id, { cerrado: false, estado: 'SCHEDULED', ganador_id: String(item.fase) === 'KNOCKOUT' ? (item.ganador_id || '') : '', observaciones: JSON.stringify(metadata), updated_at: timestamp });
   });
   return { items: updated.map(toMatchResponse), total: updated.length, round: Number(current.jornada), locked: false };
 }

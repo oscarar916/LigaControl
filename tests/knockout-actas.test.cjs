@@ -76,6 +76,18 @@ test('a draw requires a winner and explanation, and closure preserves that winne
   const all=sync().items;assert.equal(all.find(m=>m.knockoutIndex===0).winnerId,'t7');
   assert.equal(all.find(m=>m.knockoutIndex===4).homeId,'t7');
 });
+test('reopening preserves penalty winners and closing recovers a previously cleared winner',()=>{
+  const {tables,sync,put}=setup();const opening=sync().items;
+  opening.forEach(m=>put({id:m.id,homeScore:2,awayScore:2,knockoutWinnerId:m.awayId,knockoutTieNotes:'Penales: 1–2. 1-2',closed:false}));
+  put({id:opening[0].id,lockRound:true});
+  put({id:opening[0].id,unlockRound:true});
+  const first=tables.matches.find(m=>m.id===opening[0].id);
+  assert.equal(first.ganador_id,opening[0].awayId);
+  first.ganador_id='';
+  put({id:opening[0].id,lockRound:true});
+  assert.equal(first.ganador_id,opening[0].awayId);
+  assert.equal(first.marcador_local,2);assert.equal(first.marcador_visitante,2);
+});
 test('knockout cards do not accumulate with group cards and existing payments remain untouched',()=>{
   const {ctx,tables,sync}=setup();const first=sync().items[0];
   ctx.getSanctionSettings=()=>({YELLOW_CARD_COST:10,YELLOW_CARDS_FOR_SUSPENSION:2,YELLOW_SUSPENSION_MATCHES:1,RED_CARD_COST:20,RED_SUSPENSION_MATCHES:2,RED_CARDS_FOR_EXPULSION:2});

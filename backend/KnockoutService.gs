@@ -198,7 +198,17 @@ function assertKnockoutCanEdit(match) {
   if (knockoutActaRecords(record).some(function (m) { return dependent.indexOf(Number(matchMetadata(m).knockoutIndex))>=0 && knockoutMatchHasActivity(m); })) throw validationError('La siguiente ronda ya tiene registros. No se puede modificar el acta de origen.');
 }
 function updateKnockoutMatch(current,body) {
-  if (body.lockRound) return lockMatchRound(current);
+  if (body.lockRound) {
+    // Recupera solamente desempates explícitamente guardados, nunca inventa una tanda.
+    var roundMatches=knockoutActaRecords(knockoutRecord(current.campeonato_id,current.disciplina_id)).filter(function(m){return Number(m.jornada)===Number(current.jornada);});
+    roundMatches.forEach(function(m){
+      var meta=matchMetadata(m), penalties=/penal[^\d]*(\d+)\s*[–—−-]\s*(\d+)/i.exec(meta.knockoutTieNotes || '');
+      if (!m.ganador_id && m.marcador_local !== '' && m.marcador_visitante !== '' && Number(m.marcador_local)===Number(m.marcador_visitante) && penalties && Number(penalties[1])!==Number(penalties[2])) {
+        updateSheetRecord(SHEETS.MATCHES,m.id,{ganador_id:Number(penalties[1])>Number(penalties[2])?m.local_id:m.visitante_id,updated_at:nowIso()});
+      }
+    });
+    return lockMatchRound(current);
+  }
   if (body.unlockRound) return unlockMatchRound(current);
   assertKnockoutCanEdit(current);
   if (isMatchLocked(current)) throw validationError('Reabre la ronda para corregir su acta.');
