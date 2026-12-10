@@ -7,6 +7,8 @@ function setup() {
   const tables = { configuration: [], teams: Array.from({length:8},(_,i)=>({id:`t${i}`,campeonato_id:'c',disciplina_id:'d',estado:'ACTIVE'})), matches: [{campeonato_id:'c',disciplina_id:'d',fase:'GROUP',estado:'FINISHED',observaciones:'{"roundLocked":true}'}] };
   let serial = 0;
   const ctx = { SHEETS: { CONFIGURATION:'configuration',TEAMS:'teams',MATCHES:'matches' }, LockService:{getScriptLock:()=>({tryLock:()=>true,releaseLock:()=>{}})}, listSheetRecords:(name)=>tables[name],validateUuid:(s)=>!!s,validationError:(s)=>new Error(s),sanitizeText:(s)=>String(s),generateUuid:()=>String(++serial),nowIso:()=> '2026-10-20T12:00:00Z',appendSheetRecord:(table,r)=>tables[table].push(r),updateSheetRecord:(table,id,fields)=>Object.assign(tables[table].find(r=>r.id===id),fields) };
+  ctx.appError=(code,message,status)=>Object.assign(new Error(message),{code,status});
+  delete ctx.validationError;
   vm.createContext(ctx); vm.runInContext(fs.readFileSync('backend/KnockoutService.gs','utf8'),ctx);
   const plan = {status:'DRAFT',pairs:[0,1,2,3].map(i=>({homeId:`t${i}`,awayId:`t${7-i}`})),semifinals:[[0,3],[1,2]],tieRule:'PENALTIES'};
   const save = (body) => ctx.KnockoutService.post({body:{championshipId:'c',disciplineId:'d',...body}});
