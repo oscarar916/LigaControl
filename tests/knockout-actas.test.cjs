@@ -47,7 +47,8 @@ test('round schedules are independent and existing scores cannot be rescheduled'
   assert.equal(opening[0].fecha,'2026-11-30');
   const rules=send({action:'settings',tieRule:'MANUAL',notes:'Acuerdo de delegados',thirdPlace:false});
   assert.equal(rules.tieRule,'MANUAL');assert.equal(opening[0].marcador_local,1);
-  assert.throws(()=>send({action:'settings',tieRule:'PENALTIES',thirdPlace:true}),/tercer puesto/);
+  assert.equal(send({action:'settings',tieRule:'PENALTIES',thirdPlace:true}).thirdPlace,true);
+  assert.throws(()=>send({action:'settings',tieRule:'PENALTIES',thirdPlace:false}),/tercer puesto/);
 });
 test('existing scores are preserved without creating fictional scorers',()=>{
   const {sync,tables}=setup(true);const result=sync();const first=result.items.find(m=>m.knockoutIndex===0);

@@ -67,7 +67,7 @@ function updateKnockoutOptions(body, plan, record) {
   if (body.action === 'settings') {
     if (['PENALTIES','MANUAL'].indexOf(body.tieRule)<0) throw validationError('Selecciona el desempate.');
     if (body.tieRule === 'MANUAL' && !String(body.notes || '').trim()) throw validationError('Escribe el acuerdo de desempate.');
-    if (Boolean(body.thirdPlace)!==Boolean(plan.thirdPlace) && (knockoutActaRecords(record).length || Object.keys(plan.results || {}).length)) throw validationError('El tercer puesto no puede cambiar cuando los partidos ya fueron habilitados.');
+    if (plan.thirdPlace && !body.thirdPlace && (knockoutActaRecords(record).length || Object.keys(plan.results || {}).length)) throw validationError('No se puede quitar el tercer puesto cuando los partidos ya fueron habilitados.');
     plan.tieRule=body.tieRule; plan.notes=sanitizeText(body.notes || ''); plan.thirdPlace=Boolean(body.thirdPlace);
   } else {
     var valid=knockoutStages(plan.size).some(function (s) { return s.offset===Number(body.stageOffset); }) || (plan.thirdPlace && Number(body.stageOffset)===plan.size-1);
